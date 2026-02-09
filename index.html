@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>アイデアマップ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Zen Maru Gothic', 'BIZ UDGothic', 'Hiragino Kaku Gothic Pro', 'Meiryo', sans-serif;
+            background: linear-gradient(160deg, #fff8f8 0%, #fff0f3 50%, #fef5f8 100%);
+            overflow-x: hidden;
+        }
+        
+        /* フィールド：瓶の中をイメージした色・ビーンズと同じ茶枠でコントラスト */
+        .workspace {
+            width: 100%;
+            height: 70vh;
+            min-height: 500px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 6px;
+            border: 3px solid #3d2e24;
+            box-shadow: 0 2px 8px rgba(61, 46, 36, 0.25),
+                        inset 4px 4px 20px rgba(255, 255, 255, 0.95),
+                        inset -4px -4px 16px rgba(140, 180, 190, 0.4);
+            background:
+                /* 瓶のメイン反射（斜めの強い光の帯） - よりはっきりと */
+                linear-gradient(125deg,
+                    rgba(255, 255, 255, 1) 0%,
+                    rgba(255, 255, 255, 0.95) 3%,
+                    rgba(255, 255, 255, 0.7) 6%,
+                    rgba(255, 255, 255, 0.4) 12%,
+                    rgba(255, 255, 255, 0.2) 20%,
+                    transparent 35%),
+                /* 左縁の細い反射 - より強く */
+                linear-gradient(90deg,
+                    rgba(255, 255, 255, 0.85) 0%,
+                    rgba(255, 255, 255, 0.5) 4%,
+                    rgba(255, 255, 255, 0.3) 8%,
+                    transparent 12%),
+                /* 上縁の反射 - より強く */
+                linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.8) 0%,
+                    rgba(255, 255, 255, 0.4) 5%,
+                    transparent 8%),
+                /* 右側の反射（追加） */
+                linear-gradient(270deg,
+                    rgba(255, 255, 255, 0.3) 0%,
+                    transparent 8%),
+                /* ベースのガラス色（瓶の中の水のような色） - より鮮やかに */
+                linear-gradient(165deg,
+                    rgba(220, 245, 243, 0.98) 0%,
+                    rgba(215, 240, 248, 0.99) 30%,
+                    rgba(225, 248, 245, 0.97) 60%,
+                    rgba(230, 250, 248, 0.98) 100%);
+        }
+        
+        /* ジェリービーンズ：なめらかな豆型（角なし・ふっくら楕円） */
+        .bubble {
+            position: absolute;
+            padding: 20px 24px;
+            min-width: 160px;
+            max-width: 280px;
+            min-height: 44px;
+            cursor: move;
+            user-select: none;
+            z-index: 10;
+            touch-action: none;
+            font-family: 'Zen Maru Gothic', 'BIZ UDGothic', sans-serif;
+            font-weight: 500;
+            font-size: 16px;
+            line-height: 1.4;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: box-shadow 0.2s ease, filter 0.2s ease;
+            box-sizing: border-box;
+            overflow: visible;
+            border-radius: 50%;
+            border: 3px solid #3d2e24;
+            box-shadow: 0 2px 8px rgba(61, 46, 36, 0.25);
+        }
+        
+        /* テカリ：曲線のハイライト＋小さな白い玉 */
+        .bubble::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                ellipse 60% 40% at 28% 20%,
+                rgba(255, 255, 255, 0.7) 0%,
+                rgba(255, 255, 255, 0.25) 40%,
+                transparent 65%
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble::after {
+            content: '';
+            position: absolute;
+            top: 18%;
+            left: 22%;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* パキッとした色（参考画像のトーン） */
+        .jellybean-style-1 { background: #ff9ebb; }
+        .jellybean-style-2 { background: #7dd3fc; }
+        .jellybean-style-3 { background: #86efac; }
+        .jellybean-style-4 { background: #fef08a; }
+        .jellybean-style-5 { background: #c4b5fd; }
+        .jellybean-style-6 { background: #6ee7b7; }
+        .jellybean-style-7 { background: #fdba74; }
+        
+        /* 削除ボタン */
+        .delete-btn {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            width: 24px;
+            height: 24px;
+            background-color: #f43f5e;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 20;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* クリック（選択）したときだけ削除ボタンを表示 */
+        .bubble.selected .delete-btn,
+        .image-container.selected .delete-btn {
+            opacity: 1;
+        }
+        
+        /* 吹き出し直下に出す色パネル（ジェリービーンズの7色・コンパクト） */
+        .bubble-color-panel {
+            position: absolute;
+            z-index: 25;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 5px 6px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(61, 46, 36, 0.2);
+            border: 1.5px solid #3d2e24;
+        }
+        .bubble-color-swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1.5px solid #3d2e24;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .bubble-color-swatch:hover {
+            transform: scale(1.15);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        .bubble-color-swatch.active {
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+        
+        /* 接続線のラッパー（クリックで選択・削除ボタン表示） */
+        .connection-line-wrapper {
+            position: absolute;
+            transform-origin: left center;
+            z-index: 5;
+            cursor: pointer;
+            height: 14px;
+            display: flex;
+            align-items: center;
+        }
+        .connection-line-wrapper.selected {
+            z-index: 12;
+        }
+        .connection-line-wrapper.selected .connection-line-visual {
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+        .connection-line-wrapper .connection-delete-btn {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 22px;
+            height: 22px;
+            background-color: #f43f5e;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: opacity 0.2s;
+            z-index: 1;
+        }
+        .connection-line-wrapper.selected .connection-delete-btn {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .connection-line-visual {
+            width: 100%;
+            height: 3px;
+            border-radius: 3px;
+            background-color: #4f46e5;
+            box-shadow: 0 0 3px rgba(79, 70, 229, 0.5);
+            pointer-events: none;
+        }
+        
+        .connection-preview {
+            position: absolute;
+            height: 3px;
+            background-color: #4f46e5;
+            transform-origin: left center;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0.7;
+            border-radius: 3px;
+        }
+        
+        .bubble.selected,
+        .image-container.selected {
+            box-shadow: 0 0 0 3px #3b82f6, 0 2px 8px rgba(61, 46, 36, 0.25), 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .bubble.connection-source,
+        .image-container.connection-source {
+            box-shadow: 0 0 0 3px #22c55e, 0 2px 8px rgba(61, 46, 36, 0.25), 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 15;
+        }
+        
+        .bubble.connection-target,
+        .image-container.connection-target {
+            box-shadow: 0 0 0 3px #f59e0b, 0 2px 8px rgba(61, 46, 36, 0.25), 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* 画像アップロード関連 */
+        .image-container {
+            position: absolute;
+            z-index: 8;
+            cursor: move;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 3px solid #ffffff;
+            transition: border-color 0.2s, transform 0.1s;
+            touch-action: none;
+        }
+        
+        .image-container:hover {
+            border-color: #3b82f6;
+        }
+        
+        .image-container.active {
+            transform: scale(1.02);
+            z-index: 15;
+        }
+        
+        .uploaded-image {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+            pointer-events: none; /* 画像自体のイベントを無効化 */
+        }
+        
+        /* コントロールパネル：淡いピンク×クリームのチェック（さりげないトーン） */
+        .control-panel {
+            background-color: #fefbfa;
+            background-image:
+                linear-gradient(45deg, rgba(254, 232, 238, 0.6) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(254, 232, 238, 0.6) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(254, 232, 238, 0.6) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(254, 232, 238, 0.6) 75%);
+            background-size: 28px 28px;
+            background-position: 0 0, 0 14px, 14px -14px, -14px 0px;
+            box-shadow: 0 4px 24px rgba(255, 180, 200, 0.08);
+            border: 1px solid rgba(255, 200, 220, 0.25);
+        }
+        
+        /* ツールバー（ジェリービーンズ風） */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        
+        /* ツールボタン＝ジェリービーンズの形・テカリ・茶枠（なめらかな豆型） */
+        .tool-btn {
+            position: relative;
+            padding: 10px 18px;
+            border-radius: 50px;
+            min-width: 44px;
+            min-height: 44px;
+            font-family: 'Zen Maru Gothic', 'BIZ UDGothic', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: box-shadow 0.2s ease, filter 0.2s ease, transform 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 3px solid #3d2e24;
+            box-shadow: 0 2px 8px rgba(61, 46, 36, 0.25);
+            color: #2d221b;
+            overflow: visible;
+            box-sizing: border-box;
+            transform: rotate(-10deg);
+        }
+        .tool-btn:hover {
+            filter: brightness(1.05);
+            box-shadow: 0 3px 10px rgba(61, 46, 36, 0.3);
+        }
+        .tool-btn:active {
+            transform: rotate(-10deg) scale(0.98);
+        }
+        /* テカリ（ジェリービーンズと同じハイライト） */
+        .tool-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                ellipse 60% 40% at 28% 20%,
+                rgba(255, 255, 255, 0.6) 0%,
+                rgba(255, 255, 255, 0.2) 40%,
+                transparent 65%
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+        .tool-btn::after {
+            content: '';
+            position: absolute;
+            top: 18%;
+            left: 22%;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .tool-btn i,
+        .tool-btn span {
+            position: relative;
+            z-index: 1;
+        }
+        .tool-btn i {
+            font-size: 16px;
+        }
+        .tool-btn.active {
+            transform: rotate(-10deg) scale(1.02);
+            box-shadow: 0 3px 12px rgba(61, 46, 36, 0.35);
+            filter: brightness(1.08);
+        }
+        /* ジェリービーンズの7色をツールに割り当て */
+        .tool-btn.jelly-select { background: #7dd3fc; }
+        .tool-btn.jelly-draw   { background: #fdba74; }
+        .tool-btn.jelly-image  { background: #c4b5fd; }
+        .tool-btn.jelly-clear  { background: #e2e8f0; }
+        
+        /* 追加・保存ボタンもジェリービーンズ風（同じ形・テカリ・茶枠） */
+        .jelly-btn {
+            position: relative;
+            padding: 10px 20px;
+            border-radius: 50px;
+            min-height: 44px;
+            font-family: 'Zen Maru Gothic', 'BIZ UDGothic', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: box-shadow 0.2s ease, filter 0.2s ease, transform 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 3px solid #3d2e24;
+            box-shadow: 0 2px 8px rgba(61, 46, 36, 0.25);
+            color: #2d221b;
+            overflow: visible;
+            box-sizing: border-box;
+            transform: rotate(-10deg);
+        }
+        .jelly-btn:hover {
+            filter: brightness(1.05);
+            box-shadow: 0 3px 10px rgba(61, 46, 36, 0.3);
+        }
+        .jelly-btn:active {
+            transform: rotate(-10deg) scale(0.98);
+        }
+        .jelly-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                ellipse 60% 40% at 28% 20%,
+                rgba(255, 255, 255, 0.6) 0%,
+                rgba(255, 255, 255, 0.2) 40%,
+                transparent 65%
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+        .jelly-btn::after {
+            content: '';
+            position: absolute;
+            top: 18%;
+            left: 22%;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .jelly-btn i,
+        .jelly-btn span {
+            position: relative;
+            z-index: 1;
+        }
+        .jelly-add { background: #ff9ebb; }
+        .jelly-export { background: #6ee7b7; }
+        .jelly-capture { background: #86efac; }
+        .jelly-paste { background: #fef08a; }
+        
+        /* 接続モード時のカーソル */
+        .connect-mode {
+            cursor: crosshair;
+        }
+        
+        .connect-mode .bubble,
+        .connect-mode .image-container {
+            cursor: pointer;
+        }
+        
+        /* 描画モード時のカーソル */
+        .draw-mode {
+            cursor: crosshair;
+        }
+        
+        /* 描画モード時は吹き出しや画像の上でも描画できるようにする */
+        .draw-mode .bubble,
+        .draw-mode .image-container {
+            pointer-events: none;
+        }
+        
+        /* 描画モード時は描画キャンバスが全てのクリックを受け取る */
+        .draw-mode #drawing-canvas {
+            pointer-events: auto !important;
+        }
+        
+        /* 接続ガイド */
+        .connection-guide {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(59, 130, 246, 0.9);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .connection-guide.active {
+            opacity: 1;
+        }
+        
+        /* 描画キャンバス（ワークスペース全体をクリック可能に） */
+        #drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            cursor: crosshair;
+            pointer-events: auto !important;
+            background: transparent;
+            touch-action: none;
+        }
+        
+        /* 描画モード時は描画キャンバスを最前面に */
+        .draw-mode #drawing-canvas {
+            z-index: 9999 !important;
+            pointer-events: auto !important;
+        }
+        
+        /* 描画選択用のオーバーレイ */
+        .drawing-overlay {
+            position: absolute;
+            background-color: rgba(59, 130, 246, 0.2);
+            border: 2px dashed #3b82f6;
+            pointer-events: auto;
+            z-index: 6;
+            cursor: move;
+        }
+        
+        /* 描画選択時の削除ボタン */
+        .drawing-delete-btn {
+            position: absolute;
+            z-index: 7;
+            width: 32px;
+            height: 32px;
+            background-color: #f43f5e;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            line-height: 1;
+        }
+        .drawing-delete-btn:hover {
+            background-color: #e11d48;
+        }
+        
+        /* 画像の削除ボタンは大きく内側に（押しやすく） */
+        .image-container .delete-btn {
+            top: 8px;
+            right: 8px;
+            width: 32px;
+            height: 32px;
+            font-size: 18px;
+        }
+        
+        /* 画像のドラッグハンドル */
+        .image-handle {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(59, 130, 246, 0.8);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            cursor: move;
+            z-index: 12;
+        }
+        
+        /* 画像のリサイズハンドル */
+        .resize-handle {
+            position: absolute;
+            bottom: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(16, 185, 129, 0.9);
+            border: 2px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 10px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            cursor: nwse-resize;
+            z-index: 20;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .image-container:hover .image-handle,
+        .image-container.active .image-handle,
+        .image-container:hover .resize-handle,
+        .image-container.active .resize-handle,
+        .image-container.resizing .resize-handle {
+            opacity: 1;
+        }
+        
+        .image-container.resizing {
+            opacity: 0.8;
+        }
+        
+        /* ローディングインジケーター */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            flex-direction: column;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 通知メッセージ */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #10b981;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+        
+        .notification.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-10px);
+        }
+        
+        .notification.error {
+            background-color: #ef4444;
+        }
+        
+        /* コピー確認バー（キャプチャ後・クリックでクリップボードに書き込む） */
+        .copy-confirm-bar {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #fff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            border: 2px solid #3d2e24;
+            font-family: 'Zen Maru Gothic', 'BIZ UDGothic', sans-serif;
+            font-size: 14px;
+        }
+        .copy-confirm-bar .copy-confirm-btn {
+            padding: 8px 16px;
+            background: #86efac;
+            color: #2d221b;
+            border: 2px solid #3d2e24;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .copy-confirm-bar .copy-confirm-btn:hover {
+            filter: brightness(1.05);
+        }
+        .copy-confirm-bar .copy-confirm-close {
+            margin-left: 4px;
+            padding: 4px 8px;
+            background: transparent;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: #666;
+            line-height: 1;
+        }
+        .copy-confirm-bar .copy-confirm-close:hover {
+            color: #333;
+        }
+        
+        /* フィールド右クリック用コンテキストメニュー */
+        .field-context-menu {
+            position: fixed;
+            z-index: 2000;
+            min-width: 180px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            border: 1px solid rgba(0,0,0,0.08);
+            padding: 4px 0;
+            display: none;
+            font-family: 'Zen Maru Gothic', 'BIZ UDGothic', sans-serif;
+            font-size: 14px;
+        }
+        .field-context-menu.show {
+            display: block;
+        }
+        .field-context-menu button {
+            width: 100%;
+            text-align: left;
+            padding: 10px 16px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #333;
+        }
+        .field-context-menu button:hover {
+            background: #f5f5f5;
+        }
+        .field-context-menu button i {
+            color: #888;
+        }
+        
+        /* モーダル */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            max-height: 90%;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .modal-image {
+            max-width: 100%;
+            max-height: 70vh;
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .save-instructions {
+            background-color: #f3f4f6;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            text-align: center;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .save-instructions p {
+            margin: 0;
+            line-height: 1.5;
+        }
+        
+        .save-instructions .device-specific {
+            font-weight: 500;
+            margin-top: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .workspace {
+                height: 60vh;
+            }
+            
+            .bubble {
+                min-width: 120px;
+                max-width: 200px;
+                padding: 15px;
+                font-size: 14px;
+            }
+            
+            .toolbar {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex flex-col p-4">
+        <h1 class="text-2xl font-bold text-center mb-4" style="color: #c97b8a;">アイデアマップ</h1>
+        
+        <div class="workspace relative mb-4" id="canvas">
+            <!-- 接続ガイド -->
+            <div id="connection-guide" class="connection-guide">接続するアイテムをクリックしてください</div>
+            <!-- 描画用キャンバス -->
+            <canvas id="drawing-canvas"></canvas>
+            <!-- 描画選択用オーバーレイ -->
+            <div id="drawing-overlay" class="drawing-overlay" style="display: none;"></div>
+            <!-- 描画選択時の削除ボタン -->
+            <button type="button" id="drawing-delete-btn" class="drawing-delete-btn" style="display: none;" title="描画を削除">×</button>
+            <!-- 吹き出し選択時の色パネル（吹き出しのすぐ下に表示） -->
+            <div id="bubble-color-panel" class="bubble-color-panel" style="display: none;"></div>
+            <!-- ここにバブル、画像が追加されます -->
+        </div>
+        
+        <div class="flex items-center mb-4 gap-2" id="text-input-container">
+            <input type="text" id="text-input" class="flex-1 border-2 border-blue-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500" placeholder="テキストを入力してEnterを押す">
+            <button id="add-btn" type="button" class="jelly-btn jelly-add">追加</button>
+        </div>
+        
+        <div class="control-panel rounded-lg shadow-lg p-4 md:p-6">
+            <div class="toolbar rounded-lg p-3 mb-4 flex flex-wrap justify-between">
+                <div class="flex gap-2 flex-wrap">
+                    <button id="select-tool" class="tool-btn jelly-select" type="button">
+                        <i class="fas fa-mouse-pointer"></i><span>選択</span>
+                    </button>
+                    <button id="draw-tool" class="tool-btn jelly-draw" type="button" onclick="if(window.setActiveTool) { window.setActiveTool('draw'); } else { console.error('setActiveTool が定義されていません'); }">
+                        <i class="fas fa-pencil-alt"></i><span>描画</span>
+                    </button>
+                    <label for="image-upload" class="tool-btn jelly-image cursor-pointer">
+                        <i class="fas fa-image"></i><span>画像追加</span>
+                        <input type="file" id="image-upload" accept="image/*" class="hidden">
+                    </label>
+                    <button id="paste-btn" type="button" class="tool-btn jelly-paste" title="クリップボードの画像を貼り付け（スクリーンショットなど）" onclick="if(window.doPaste){ window.doPaste(); }">
+                        <i class="fas fa-paste"></i><span>貼り付け</span>
+                    </button>
+                </div>
+                
+                <div class="flex gap-2 flex-wrap">
+                    <button id="export-png-btn" type="button" class="jelly-btn jelly-export">
+                        <i class="fas fa-save"></i><span>保存</span>
+                    </button>
+                    <button id="capture-field-btn" type="button" class="jelly-btn jelly-capture" title="フィールドをスクリーンショットしてクリップボードにコピー（Teams等に貼り付け可能）">
+                        <i class="fas fa-copy"></i><span>コピー</span>
+                    </button>
+                    <button id="clear-btn" class="tool-btn jelly-clear" type="button" onclick="if(window.confirmClearAll) window.confirmClearAll();">
+                        <i class="fas fa-broom"></i><span>全削除</span>
+                    </button>
+                </div>
+                
+                <div class="flex items-center gap-2 mt-2 md:mt-0" id="draw-options" style="display: none;">
+                    <label class="text-sm text-gray-600">線の太さ:</label>
+                    <input type="range" id="line-width" min="1" max="20" value="3" class="w-24">
+                    <label class="text-sm text-gray-600">色:</label>
+                    <input type="color" id="line-color" value="#000000" class="w-8 h-8 rounded cursor-pointer">
+                </div>
+            </div>
+        </div>
+        
+        <!-- フィールド右クリックメニュー -->
+        <div id="field-context-menu" class="field-context-menu">
+            <button type="button" id="context-menu-paste">
+                <i class="fas fa-paste"></i><span>画像を貼り付け</span>
+            </button>
+        </div>
+            
+        </div>
+    </div>
+    
+    <!-- ローディングオーバーレイ -->
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p class="text-lg font-medium text-gray-700">画像を生成中...</p>
+    </div>
+    
+    <!-- 通知メッセージ -->
+    <div id="notification" class="notification">
+        画像を生成しました
+    </div>
+    
+    <!-- コピー確認バー（キャプチャ後に表示・クリックでクリップボードに書き込み） -->
+    <div id="copy-confirm-bar" class="copy-confirm-bar" style="display: none;">
+        <span>画像を用意しました。</span>
+        <button type="button" id="copy-to-clipboard-btn" class="copy-confirm-btn">クリップボードにコピー</button>
+        <button type="button" id="copy-confirm-close" class="copy-confirm-close" title="閉じる">×</button>
+    </div>
+    
+    <!-- 画像表示モーダル -->
+    <div id="image-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <img id="modal-image" class="modal-image" src="" alt="アイデアマップ">
+            
+            <div class="save-instructions">
+                <p><i class="fas fa-info-circle text-blue-500 mr-1"></i> 画像を保存するには：</p>
+                <p class="device-specific" id="desktop-instructions">
+                    <i class="fas fa-desktop mr-1"></i> パソコン：画像を右クリックして「名前を付けて画像を保存」を選択
+                </p>
+                <p class="device-specific" id="mobile-instructions">
+                    <i class="fas fa-mobile-alt mr-1"></i> スマホ/タブレット：画像を長押しして「画像を保存」を選択
+                </p>
+            </div>
+            
+            <button id="close-modal-btn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-lg transition-colors">
+                閉じる
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('canvas');
+            const textInput = document.getElementById('text-input');
+            const addBtn = document.getElementById('add-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const exportPngBtn = document.getElementById('export-png-btn');
+            const captureFieldBtn = document.getElementById('capture-field-btn');
+            const imageUpload = document.getElementById('image-upload');
+            const pasteBtn = document.getElementById('paste-btn');
+            const fieldContextMenu = document.getElementById('field-context-menu');
+            const contextMenuPaste = document.getElementById('context-menu-paste');
+            const bubbleColorPanel = document.getElementById('bubble-color-panel');
+            const jellyBeanColors = ['#ff9ebb', '#7dd3fc', '#86efac', '#fef08a', '#c4b5fd', '#6ee7b7', '#fdba74'];
+            const connectionGuide = document.getElementById('connection-guide');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const notification = document.getElementById('notification');
+            const copyConfirmBar = document.getElementById('copy-confirm-bar');
+            const copyToClipboardBtn = document.getElementById('copy-to-clipboard-btn');
+            const copyConfirmClose = document.getElementById('copy-confirm-close');
+            
+            // モーダル関連
+            const imageModal = document.getElementById('image-modal');
+            const modalImage = document.getElementById('modal-image');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const desktopInstructions = document.getElementById('desktop-instructions');
+            const mobileInstructions = document.getElementById('mobile-instructions');
+            
+            // デバイスタイプに基づいて適切な指示を表示
+            if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+                desktopInstructions.style.display = 'none';
+            } else {
+                mobileInstructions.style.display = 'none';
+            }
+            
+            // 描画用キャンバス
+            const drawingCanvas = document.getElementById('drawing-canvas');
+            const drawingCtx = drawingCanvas ? drawingCanvas.getContext('2d') : null;
+            const drawingOverlay = document.getElementById('drawing-overlay');
+            const drawingDeleteBtn = document.getElementById('drawing-delete-btn');
+            
+            // ツールボタン
+            const selectTool = document.getElementById('select-tool');
+            const drawTool = document.getElementById('draw-tool');
+            const drawOptions = document.getElementById('draw-options');
+            const lineWidthInput = document.getElementById('line-width');
+            const lineColorInput = document.getElementById('line-color');
+            const textInputContainer = document.getElementById('text-input-container');
+            
+            // キャンバスサイズを設定
+            function resizeDrawingCanvas() {
+                if (!canvas || !drawingCanvas) return;
+                const canvasRect = canvas.getBoundingClientRect();
+                if (canvasRect.width === 0 || canvasRect.height === 0) {
+                    setTimeout(resizeDrawingCanvas, 100);
+                    return;
+                }
+                drawingCanvas.width = canvasRect.width;
+                drawingCanvas.height = canvasRect.height;
+            }
+            
+            // 初期化時とウィンドウリサイズ時にキャンバスサイズを調整
+            setTimeout(resizeDrawingCanvas, 100);
+            window.addEventListener('resize', resizeDrawingCanvas);
+            
+            let bubbles = [];
+            let images = [];
+            let isConnecting = false;
+            let connectionStart = null;
+            let connections = [];
+            let draggedElement = null;
+            let offsetX, offsetY;
+            let isDragging = false;
+            let selectedElements = [];
+            let selectedConnection = null; // 選択中の接続線（1本）
+            let currentTool = 'select'; // select, draw, connect
+            
+            // リサイズ関連の変数
+            let isResizing = false;
+            let resizingElement = null;
+            let originalWidth, originalHeight, aspectRatio;
+            let startResizeX, startResizeY;
+            
+            // 接続プレビュー用の変数
+            let connectionPreview = null;
+            
+            // 描画関連の変数
+            let isDrawing = false;
+            let lastX, lastY;
+            let drawingHistory = [];
+            let currentPath = [];
+            let selectedDrawingRegion = null;
+            let pendingCaptureBlob = null;
+            let isDraggingDrawing = false;
+            let drawingDragStartX = 0;
+            let drawingDragStartY = 0;
+            let drawingOffsetX = 0;
+            let drawingOffsetY = 0;
+            
+            // ジェリービーンズスタイルの配列
+            const jellybeanStyles = [
+                'jellybean-style-1',
+                'jellybean-style-2',
+                'jellybean-style-3',
+                'jellybean-style-4',
+                'jellybean-style-5',
+                'jellybean-style-6',
+                'jellybean-style-7'
+            ];
+            
+            // ウィンドウリサイズ時に接続線を更新
+            window.addEventListener('resize', function() {
+                updateConnections();
+                updateConnectionPreview();
+            });
+            
+            // ESCキーで接続モードをキャンセル
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    if (isConnecting && connectionStart) {
+                        cancelConnection();
+                    }
+                    if (selectedDrawingRegion) {
+                        hideDrawingOverlay();
+                    }
+                    // モーダルを閉じる
+                    if (imageModal.style.display !== 'none') {
+                        closeImageModal();
+                    }
+                }
+            });
+            
+            // 通知を表示する関数
+            function showNotification(message, isError = false) {
+                notification.textContent = message;
+                notification.classList.toggle('error', isError);
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+            
+            // ツール選択（グローバルスコープにも公開）
+            window.setActiveTool = function setActiveTool(tool) {
+                console.log('setActiveTool が呼ばれました:', tool);
+                currentTool = tool;
+                
+                // ツールボタンのスタイルをリセット
+                if (selectTool) selectTool.classList.remove('active');
+                if (drawTool) drawTool.classList.remove('active');
+                
+                // 接続モードをキャンセル
+                if (tool !== 'connect' && connectionStart) {
+                    cancelConnection();
+                }
+                
+                // 描画選択をキャンセル
+                if (tool !== 'select') {
+                    hideDrawingOverlay();
+                }
+                
+                // 選択されたツールのスタイルを設定
+                switch(tool) {
+                    case 'select':
+                        selectTool.classList.add('active');
+                        drawOptions.style.display = 'none';
+                        textInputContainer.style.display = 'flex';
+                        canvas.style.cursor = 'default';
+                        canvas.classList.remove('connect-mode');
+                        canvas.classList.remove('draw-mode');
+                        connectionGuide.classList.remove('active');
+                        drawingCanvas.style.pointerEvents = 'auto';
+                        drawingCanvas.style.zIndex = '5';
+                        canvas.appendChild(drawingCanvas);
+                        canvas.appendChild(drawingOverlay);
+                        canvas.appendChild(drawingDeleteBtn);
+                        break;
+                    case 'draw':
+                        console.log('描画モードに切り替え中...');
+                        if (!drawTool) {
+                            console.error('drawTool が null です');
+                            showNotification('描画ボタンが見つかりません', true);
+                            return;
+                        }
+                        if (!drawOptions) {
+                            console.error('drawOptions が null です');
+                            showNotification('描画オプションが見つかりません', true);
+                            return;
+                        }
+                        if (!drawingCanvas) {
+                            console.error('drawingCanvas が null です');
+                            showNotification('描画キャンバスが見つかりません', true);
+                            return;
+                        }
+                        drawTool.classList.add('active');
+                        drawOptions.style.display = 'flex';
+                        if (textInputContainer) textInputContainer.style.display = 'flex';
+                        if (canvas) {
+                            canvas.style.cursor = 'crosshair';
+                            canvas.classList.remove('connect-mode');
+                            canvas.classList.add('draw-mode');
+                        }
+                        if (connectionGuide) connectionGuide.classList.remove('active');
+                        // 描画モード時は描画キャンバスを最前面に
+                        drawingCanvas.style.pointerEvents = 'auto';
+                        drawingCanvas.style.zIndex = '9999';
+                        if (canvas) {
+                            canvas.appendChild(drawingCanvas);
+                            if (drawingOverlay) canvas.appendChild(drawingOverlay);
+                            if (drawingDeleteBtn) canvas.appendChild(drawingDeleteBtn);
+                        }
+                        resizeDrawingCanvas();
+                        showNotification('描画モード：フィールド内をドラッグして線を描けます');
+                        break;
+                }
+                
+                // 接続モードの状態を更新
+                isConnecting = (tool === 'connect');
+                
+                // 選択をクリア
+                clearSelection();
+            };
+            
+            // 選択をクリア
+            function clearSelection() {
+                selectedElements.forEach(el => {
+                    el.classList.remove('selected');
+                });
+                selectedElements = [];
+                if (selectedConnection && selectedConnection.line) {
+                    selectedConnection.line.classList.remove('selected');
+                }
+                selectedConnection = null;
+                hideDrawingOverlay();
+                updateBubbleColorUI();
+            }
+            
+            // 接続をキャンセル
+            function cancelConnection() {
+                if (connectionStart) {
+                    connectionStart.classList.remove('connection-source');
+                    connectionStart = null;
+                }
+                
+                if (connectionPreview) {
+                    canvas.removeChild(connectionPreview);
+                    connectionPreview = null;
+                }
+                
+                connectionGuide.textContent = '接続元のアイテムをクリックしてください';
+                
+                // バブルと画像のターゲットクラスを削除
+                bubbles.forEach(bubble => {
+                    bubble.classList.remove('connection-target');
+                });
+                
+                images.forEach(img => {
+                    img.classList.remove('connection-target');
+                });
+                
+                // マウス移動イベントを削除
+                document.removeEventListener('mousemove', updateConnectionPreview);
+            }
+            
+            // 描画選択オーバーレイを表示（削除ボタンも表示）
+            function showDrawingOverlay(x, y, width, height) {
+                drawingOverlay.style.left = `${x}px`;
+                drawingOverlay.style.top = `${y}px`;
+                drawingOverlay.style.width = `${width}px`;
+                drawingOverlay.style.height = `${height}px`;
+                drawingOverlay.style.display = 'block';
+                drawingOverlay.style.cursor = 'move';
+                selectedDrawingRegion = { x, y, width, height };
+                if (drawingDeleteBtn) {
+                    drawingDeleteBtn.style.left = `${x + width - 36}px`;
+                    drawingDeleteBtn.style.top = `${y - 4}px`;
+                    drawingDeleteBtn.style.display = 'flex';
+                }
+            }
+            
+            // 描画選択オーバーレイを非表示
+            function hideDrawingOverlay() {
+                drawingOverlay.style.display = 'none';
+                if (drawingDeleteBtn) {
+                    drawingDeleteBtn.style.display = 'none';
+                }
+                selectedDrawingRegion = null;
+            }
+            
+            // ジェリービーンズを追加する関数
+            function addBubble(text, x, y) {
+                if (!text.trim()) return null;
+                
+                const canvasRect = canvas.getBoundingClientRect();
+                const useFallEffect = (x === undefined || y === undefined);
+                
+                // ランダムなスタイルを選択
+                const randomStyleIndex = Math.floor(Math.random() * jellybeanStyles.length);
+                const randomStyle = jellybeanStyles[randomStyleIndex];
+                
+                const bubble = document.createElement('div');
+                bubble.className = `bubble ${randomStyle}`;
+                bubble.textContent = text;
+                bubble.dataset.type = 'bubble';
+                
+                if (useFallEffect) {
+                    // 落下エフェクト：上からランダムな横位置で出現して下に溜まる
+                    bubble.style.top = '-120px';
+                    bubble.style.transition = 'none';
+                } else {
+                    bubble.style.left = `${x}px`;
+                    bubble.style.top = `${y}px`;
+                }
+                
+                // 削除ボタンを追加
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteElement(bubble);
+                });
+                
+                bubble.appendChild(deleteBtn);
+                canvas.appendChild(bubble);
+                
+                if (useFallEffect) {
+                    // サイズを取得してから出現位置・着地位置を計算
+                    const bubbleHeight = bubble.offsetHeight;
+                    const bubbleWidth = bubble.offsetWidth;
+                    const bottomMargin = 24;
+                    const gap = 8;
+                    const margin = 40;
+                    
+                    // 出現位置：画面上部のランダムな横位置（この位置の真下に真っ直ぐ落ちる）
+                    const startX = margin + Math.random() * Math.max(0, canvasRect.width - bubbleWidth - margin * 2);
+                    bubble.style.left = `${startX}px`;
+                    
+                    // 着地位置：真下にある既存のメッセージに触れればその上に、なければ画面一番下まで
+                    const floorY = canvasRect.height - bottomMargin - bubbleHeight;
+                    const overlapTops = [];
+                    let supportBubble = null;
+                    for (const b of bubbles) {
+                        const bx = b.offsetLeft;
+                        const bw = b.offsetWidth;
+                        if (startX < bx + bw && startX + bubbleWidth > bx) {
+                            overlapTops.push(b.offsetTop);
+                        }
+                    }
+                    const minOverlapTop = overlapTops.length > 0 ? Math.min(...overlapTops) : null;
+                    if (minOverlapTop !== null) {
+                        for (const b of bubbles) {
+                            const bx = b.offsetLeft;
+                            const bw = b.offsetWidth;
+                            if (startX < bx + bw && startX + bubbleWidth > bx && b.offsetTop === minOverlapTop) {
+                                supportBubble = b;
+                                break;
+                            }
+                        }
+                    }
+                    const landingY = minOverlapTop !== null
+                        ? minOverlapTop - gap - bubbleHeight
+                        : floorY;
+                    
+                    const landingX = startX;
+                    
+                    // 指定したX位置で着地したときのYを計算するヘルパー（ずれ落ち用）
+                    function getLandingYForX(left, excludeBubble) {
+                        const floor = canvasRect.height - bottomMargin - bubbleHeight;
+                        const tops = [];
+                        for (const b of bubbles) {
+                            if (b === excludeBubble) continue;
+                            const bx = b.offsetLeft, bw = b.offsetWidth;
+                            if (left < bx + bw && left + bubbleWidth > bx) tops.push(b.offsetTop);
+                        }
+                        return tops.length > 0 ? Math.min(...tops) - gap - bubbleHeight : floor;
+                    }
+                    
+                    // バランスが悪いとき：傾きながら横にずれて下まで落ちるエフェクト
+                    function runSlideFall() {
+                        const ourCenter = startX + bubbleWidth / 2;
+                        const supportCenter = supportBubble.offsetLeft + supportBubble.offsetWidth / 2;
+                        const slideDir = ourCenter < supportCenter ? -1 : 1;
+                        const supportLeft = supportBubble.offsetLeft;
+                        const supportRight = supportBubble.offsetLeft + supportBubble.offsetWidth;
+                        let x = parseFloat(bubble.style.left) || startX;
+                        let y = parseFloat(bubble.style.top) || landingY;
+                        let vx = slideDir * 2.8;
+                        let vy = 0;
+                        const gravity = 0.85;
+                        bubble.style.transition = 'none';
+                        
+                        function slideFallStep() {
+                            x += vx;
+                            vx *= 0.99;
+                            vy += gravity;
+                            y += vy;
+                            // 今の支持面から完全に離れたときだけ着地判定（離れるまでは落ち続ける）
+                            const hasLeftSupport = (slideDir > 0 && x >= supportRight) || (slideDir < 0 && x + bubbleWidth <= supportLeft);
+                            const landY = getLandingYForX(x, bubble);
+                            if (hasLeftSupport && y >= landY) {
+                                y = landY;
+                                bubble.style.left = `${x}px`;
+                                bubble.style.top = `${y}px`;
+                                bubble.style.transform = '';
+                                bubble.style.transition = 'top 0.1s ease-out';
+                                bubble.style.top = `${y - 5}px`;
+                                requestAnimationFrame(function() {
+                                    setTimeout(function() {
+                                        bubble.style.transition = 'top 0.12s cubic-bezier(0.34, 1.2, 0.64, 1)';
+                                        bubble.style.top = `${y}px`;
+                                    }, 20);
+                                });
+                                return;
+                            }
+                            // 傾き：落ちるほど角度をつける（最大約18度）
+                            const fallDistance = y - landingY;
+                            const maxTilt = 18;
+                            const tilt = slideDir * Math.min(maxTilt, fallDistance * 0.15);
+                            bubble.style.left = `${x}px`;
+                            bubble.style.top = `${y}px`;
+                            bubble.style.transform = `rotate(${tilt}deg)`;
+                            requestAnimationFrame(slideFallStep);
+                        }
+                        requestAnimationFrame(slideFallStep);
+                    }
+                    
+                    // 重力加速度で自然落下（requestAnimationFrameで毎フレーム更新）
+                    const startY = -120;
+                    let y = startY;
+                    let vy = 0;
+                    const gravity = 0.85; // ピクセル/フレーム²（大きいほど速く落ちる）
+                    
+                    bubble.style.transition = 'none';
+                    bubble.style.top = `${y}px`;
+                    
+                    function fallStep() {
+                        vy += gravity;
+                        y += vy;
+                        if (y >= landingY) {
+                            y = landingY;
+                            bubble.style.top = `${y}px`;
+                            // 着地直後にバランス判定：中心がはみ出ている or 重なりが少ない → すぐずれ落ちる
+                            if (supportBubble && supportBubble.parentNode) {
+                                const ourCenter = startX + bubbleWidth / 2;
+                                const supportLeft = supportBubble.offsetLeft;
+                                const supportRight = supportBubble.offsetLeft + supportBubble.offsetWidth;
+                                const overlap = Math.min(startX + bubbleWidth, supportRight) - Math.max(startX, supportLeft);
+                                const centerOut = ourCenter < supportLeft || ourCenter > supportRight;
+                                const notEnoughOverlap = overlap < bubbleWidth * 0.55; // 幅の55%未満しか乗っていない
+                                if (centerOut || notEnoughOverlap) {
+                                    runSlideFall();
+                                    return;
+                                }
+                            }
+                            // バランスが良ければ弾む（1回目：高めに跳ねて、2回目：小さく弾んで止まる）
+                            const bounce1Up = 22;
+                            const bounce2Up = 7;
+                            requestAnimationFrame(function() {
+                                bubble.style.transition = 'top 0.14s ease-out';
+                                bubble.style.top = `${landingY - bounce1Up}px`;
+                                setTimeout(function() {
+                                    bubble.style.transition = 'top 0.22s cubic-bezier(0.34, 1.35, 0.64, 1)';
+                                    bubble.style.top = `${landingY}px`;
+                                    setTimeout(function() {
+                                        bubble.style.transition = 'top 0.1s ease-out';
+                                        bubble.style.top = `${landingY - bounce2Up}px`;
+                                        setTimeout(function() {
+                                            bubble.style.transition = 'top 0.15s cubic-bezier(0.34, 1.2, 0.64, 1)';
+                                            bubble.style.top = `${landingY}px`;
+                                        }, 110);
+                                    }, 230);
+                                }, 150);
+                            });
+                            return;
+                        }
+                        bubble.style.top = `${y}px`;
+                        requestAnimationFrame(fallStep);
+                    }
+                    requestAnimationFrame(fallStep);
+                }
+                
+                // ドラッグ機能を追加（マウス）
+                bubble.addEventListener('mousedown', startDrag);
+                // ドラッグ機能を追加（タッチ）
+                bubble.addEventListener('touchstart', startDragTouch, { passive: false });
+                
+                // クリックで選択または接続（選択後に別の吹き出しをクリックしたら接続線を繋ぐ）
+                bubble.addEventListener('click', function(e) {
+                    if (currentTool === 'connect') {
+                        handleConnectionClick(bubble, e);
+                    } else if (currentTool === 'select' && !isDragging) {
+                        if (e.ctrlKey || e.metaKey) {
+                            toggleElementSelection(bubble, true);
+                        } else if (selectedElements.length === 1 && selectedElements[0] !== bubble && (selectedElements[0].dataset.type === 'bubble' || selectedElements[0].dataset.type === 'image')) {
+                            createConnection(selectedElements[0], bubble);
+                            selectedElements[0].classList.remove('selected');
+                            selectedElements = [bubble];
+                            bubble.classList.add('selected');
+                            updateBubbleColorUI();
+                        } else {
+                            toggleElementSelection(bubble, false);
+                        }
+                    }
+                });
+                
+                // 接続モード時のホバー効果
+                bubble.addEventListener('mouseenter', function() {
+                    if (currentTool === 'connect' && connectionStart && connectionStart !== bubble) {
+                        bubble.classList.add('connection-target');
+                    }
+                });
+                
+                bubble.addEventListener('mouseleave', function() {
+                    bubble.classList.remove('connection-target');
+                });
+                
+                bubbles.push(bubble);
+                return bubble;
+            }
+            
+            // 接続クリック処理（バブルと画像共通）
+            function handleConnectionClick(element, e) {
+                e.stopPropagation();
+                
+                if (!connectionStart) {
+                    // 接続開始
+                    connectionStart = element;
+                    element.classList.add('connection-source');
+                    connectionGuide.textContent = '接続先のアイテムをクリックしてください（ESCでキャンセル）';
+                    
+                    // 接続プレビュー線を作成
+                    createConnectionPreview();
+                } else if (connectionStart !== element) {
+                    // 接続完了
+                    createConnection(connectionStart, element);
+                    connectionStart.classList.remove('connection-source');
+                    element.classList.remove('connection-target');
+                    
+                    // 接続プレビュー線を削除
+                    if (connectionPreview) {
+                        canvas.removeChild(connectionPreview);
+                        connectionPreview = null;
+                    }
+                    
+                    connectionStart = null;
+                    connectionGuide.textContent = '接続元のアイテムをクリックしてください';
+                    
+                    // マウス移動イベントを削除
+                    document.removeEventListener('mousemove', updateConnectionPreview);
+                }
+            }
+            
+            // 要素の選択を切り替える
+            function toggleElementSelection(element, multiSelect) {
+                const isSelected = element.classList.contains('selected');
+                
+                if (!multiSelect) {
+                    // 単一選択の場合、他の選択と接続線選択を解除
+                    if (selectedConnection && selectedConnection.line) {
+                        selectedConnection.line.classList.remove('selected');
+                        selectedConnection = null;
+                    }
+                    selectedElements.forEach(el => {
+                        if (el !== element) {
+                            el.classList.remove('selected');
+                        }
+                    });
+                    selectedElements = [];
+                    hideDrawingOverlay();
+                }
+                
+                if (isSelected) {
+                    element.classList.remove('selected');
+                    selectedElements = selectedElements.filter(el => el !== element);
+                } else {
+                    element.classList.add('selected');
+                    selectedElements.push(element);
+                }
+                updateBubbleColorUI();
+            }
+            
+            // 吹き出し選択時に色パネルを吹き出しのすぐ下に表示（ジェリービーンズの7色から選択）
+            function updateBubbleColorUI() {
+                const hasBubble = selectedElements.some(el => el.dataset && el.dataset.type === 'bubble');
+                if (!bubbleColorPanel) return;
+                if (hasBubble) {
+                    const firstBubble = selectedElements.find(el => el.dataset && el.dataset.type === 'bubble');
+                    if (bubbleColorPanel.children.length === 0) {
+                        bubbleColorPanel.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                        });
+                        jellyBeanColors.forEach(function(color) {
+                            const swatch = document.createElement('button');
+                            swatch.type = 'button';
+                            swatch.className = 'bubble-color-swatch';
+                            swatch.style.backgroundColor = color;
+                            swatch.title = color;
+                            swatch.dataset.color = color;
+                            swatch.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                const c = this.dataset.color;
+                                selectedElements.forEach(function(el) {
+                                    if (el.dataset && el.dataset.type === 'bubble') {
+                                        el.style.backgroundColor = c;
+                                    }
+                                });
+                                bubbleColorPanel.style.display = 'none';
+                            });
+                            bubbleColorPanel.appendChild(swatch);
+                        });
+                    }
+                    const gap = 8;
+                    bubbleColorPanel.style.left = '';
+                    bubbleColorPanel.style.top = '';
+                    bubbleColorPanel.style.display = 'flex';
+                    const panelW = bubbleColorPanel.offsetWidth;
+                    const panelH = bubbleColorPanel.offsetHeight;
+                    let left = firstBubble.offsetLeft + (firstBubble.offsetWidth - panelW) / 2;
+                    let top = firstBubble.offsetTop + firstBubble.offsetHeight + gap;
+                    left = Math.max(8, Math.min(canvas.offsetWidth - panelW - 8, left));
+                    top = Math.max(8, Math.min(canvas.offsetHeight - panelH - 8, top));
+                    bubbleColorPanel.style.left = left + 'px';
+                    bubbleColorPanel.style.top = top + 'px';
+                    const bg = window.getComputedStyle(firstBubble).backgroundColor;
+                    let currentHex = '';
+                    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+                        const rgb = bg.match(/\d+/g);
+                        if (rgb && rgb.length >= 3) {
+                            currentHex = '#' + [0,1,2].map(function(i) { return parseInt(rgb[i], 10).toString(16).padStart(2, '0'); }).join('');
+                        }
+                    }
+                    [].slice.call(bubbleColorPanel.querySelectorAll('.bubble-color-swatch')).forEach(function(s) {
+                        s.classList.toggle('active', s.dataset.color.toLowerCase() === currentHex.toLowerCase());
+                    });
+                } else {
+                    bubbleColorPanel.style.display = 'none';
+                }
+            }
+            
+            // 接続プレビュー線を作成
+            function createConnectionPreview() {
+                connectionPreview = document.createElement('div');
+                connectionPreview.className = 'connection-preview';
+                canvas.appendChild(connectionPreview);
+                
+                // マウス移動時にプレビュー線を更新
+                document.addEventListener('mousemove', updateConnectionPreview);
+            }
+            
+            // 接続プレビュー線を更新
+            function updateConnectionPreview(e) {
+                if (!connectionStart || !connectionPreview) return;
+                
+                const canvasRect = canvas.getBoundingClientRect();
+                const startRect = connectionStart.getBoundingClientRect();
+                
+                const startX = startRect.left + startRect.width / 2 - canvasRect.left;
+                const startY = startRect.top + startRect.height / 2 - canvasRect.top;
+                const endX = e.clientX - canvasRect.left;
+                const endY = e.clientY - canvasRect.top;
+                
+                const dx = endX - startX;
+                const dy = endY - startY;
+                const length = Math.sqrt(dx * dx + dy * dy);
+                const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                
+                connectionPreview.style.width = `${length}px`;
+                connectionPreview.style.left = `${startX}px`;
+                connectionPreview.style.top = `${startY}px`;
+                connectionPreview.style.transform = `rotate(${angle}deg)`;
+            }
+            
+            // 要素を削除する関数
+            function deleteElement(element) {
+                // 要素の種類に応じた処理
+                if (element.dataset.type === 'bubble' || element.dataset.type === 'image') {
+                    // 関連する接続線を削除
+                    connections = connections.filter(conn => {
+                        if (conn.start === element || conn.end === element) {
+                            canvas.removeChild(conn.line);
+                            return false;
+                        }
+                        return true;
+                    });
+                    
+                    // 接続中だった場合、接続をキャンセル
+                    if (connectionStart === element) {
+                        cancelConnection();
+                    }
+                    
+                    // リストから削除
+                    if (element.dataset.type === 'bubble') {
+                        bubbles = bubbles.filter(b => b !== element);
+                    } else if (element.dataset.type === 'image') {
+                        images = images.filter(img => img !== element);
+                    }
+                    
+                    // 要素を削除
+                    canvas.removeChild(element);
+                }
+                
+                // 選択リストから削除
+                selectedElements = selectedElements.filter(el => el !== element);
+                updateBubbleColorUI();
+            }
+            
+            // 選択した描画領域を削除
+            function deleteSelectedDrawing() {
+                if (!selectedDrawingRegion) return;
+                
+                const { x, y, width, height } = selectedDrawingRegion;
+                
+                // 選択領域を消去
+                drawingCtx.clearRect(x, y, width, height);
+                
+                // オーバーレイを非表示
+                hideDrawingOverlay();
+            }
+            
+            // 描画の削除ボタン：押したときだけ描画を削除
+            if (drawingDeleteBtn) {
+                drawingDeleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteSelectedDrawing();
+                });
+            }
+            
+            // 接続線を作成する関数（ラッパー＋削除ボタン付き）
+            function createConnection(start, end) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'connection-line-wrapper';
+                
+                const visual = document.createElement('div');
+                visual.className = 'connection-line-visual';
+                
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'connection-delete-btn';
+                deleteBtn.innerHTML = '×';
+                
+                wrapper.appendChild(visual);
+                wrapper.appendChild(deleteBtn);
+                canvas.appendChild(wrapper);
+                
+                const connObj = { start: start, end: end, line: wrapper };
+                connections.push(connObj);
+                
+                wrapper.addEventListener('click', function(e) {
+                    if (currentTool !== 'select') return;
+                    if (e.target.classList.contains('connection-delete-btn')) return;
+                    e.stopPropagation();
+                    clearSelection();
+                    selectedConnection = connObj;
+                    wrapper.classList.add('selected');
+                });
+                
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    removeConnection(connObj);
+                });
+                
+                updateConnections();
+            }
+            
+            // 接続線を1本削除
+            function removeConnection(conn) {
+                if (conn.line && conn.line.parentNode) {
+                    conn.line.parentNode.removeChild(conn.line);
+                }
+                connections = connections.filter(c => c !== conn);
+                if (selectedConnection === conn) {
+                    selectedConnection = null;
+                }
+            }
+            
+            // 接続線を更新する関数（ラッパーの位置・太さを更新）
+            function updateConnections() {
+                const canvasRect = canvas.getBoundingClientRect();
+                
+                connections.forEach(conn => {
+                    const startRect = conn.start.getBoundingClientRect();
+                    const endRect = conn.end.getBoundingClientRect();
+                    
+                    const startX = startRect.left + startRect.width / 2 - canvasRect.left;
+                    const startY = startRect.top + startRect.height / 2 - canvasRect.top;
+                    const endX = endRect.left + endRect.width / 2 - canvasRect.left;
+                    const endY = endRect.top + endRect.height / 2 - canvasRect.top;
+                    
+                    const dx = endX - startX;
+                    const dy = endY - startY;
+                    const length = Math.sqrt(dx * dx + dy * dy);
+                    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                    
+                    const wrapper = conn.line;
+                    wrapper.style.width = `${length}px`;
+                    wrapper.style.left = `${startX}px`;
+                    wrapper.style.top = `${startY - 7}px`;
+                    wrapper.style.transform = `rotate(${angle}deg)`;
+                });
+            }
+            
+            // マウスでのドラッグ開始
+            function startDrag(e) {
+                if (currentTool === 'draw' || 
+                    currentTool === 'connect' || 
+                    e.target.className === 'delete-btn' ||
+                    e.target.className === 'resize-handle') return;
+                
+                isDragging = false;
+                draggedElement = this;
+                
+                // 要素の現在位置を取得
+                const style = window.getComputedStyle(draggedElement);
+                const left = parseInt(style.left);
+                const top = parseInt(style.top);
+                
+                // クリック位置と要素の左上の差分を計算
+                offsetX = e.clientX - left;
+                offsetY = e.clientY - top;
+                
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('mouseup', stopDrag);
+                
+                // ドラッグ中の要素を最前面に
+                draggedElement.style.zIndex = '20';
+                draggedElement.classList.add('active');
+            }
+            
+            // タッチでのドラッグ開始
+            function startDragTouch(e) {
+                if (currentTool === 'draw' || 
+                    currentTool === 'connect' || 
+                    e.target.className === 'delete-btn' ||
+                    e.target.className === 'resize-handle') return;
+                
+                e.preventDefault(); // タッチイベントのデフォルト動作を防止
+                
+                isDragging = false;
+                draggedElement = this;
+                const touch = e.touches[0];
+                
+                // 要素の現在位置を取得
+                const style = window.getComputedStyle(draggedElement);
+                const left = parseInt(style.left);
+                const top = parseInt(style.top);
+                
+                // タッチ位置と要素の左上の差分を計算
+                offsetX = touch.clientX - left;
+                offsetY = touch.clientY - top;
+                
+                document.addEventListener('touchmove', dragTouch, { passive: false });
+                document.addEventListener('touchend', stopDragTouch);
+                
+                // ドラッグ中の要素を最前面に
+                draggedElement.style.zIndex = '20';
+                draggedElement.classList.add('active');
+            }
+            
+            // マウスでのドラッグ中
+            function drag(e) {
+                if (!draggedElement) return;
+                
+                isDragging = true;
+                
+                // 新しい位置を計算
+                let newX = e.clientX - offsetX;
+                let newY = e.clientY - offsetY;
+                
+                // キャンバス内に収める
+                const canvasRect = canvas.getBoundingClientRect();
+                newX = Math.max(0, Math.min(newX, canvasRect.width - draggedElement.offsetWidth));
+                newY = Math.max(0, Math.min(newY, canvasRect.height - draggedElement.offsetHeight));
+                
+                draggedElement.style.left = `${newX}px`;
+                draggedElement.style.top = `${newY}px`;
+                
+                // 接続線を更新
+                updateConnections();
+            }
+            
+            // タッチでのドラッグ中
+            function dragTouch(e) {
+                if (!draggedElement) return;
+                
+                e.preventDefault(); // スクロールを防止
+                isDragging = true;
+                
+                const touch = e.touches[0];
+                
+                // 新しい位置を計算
+                let newX = touch.clientX - offsetX;
+                let newY = touch.clientY - offsetY;
+                
+                // キャンバス内に収める
+                const canvasRect = canvas.getBoundingClientRect();
+                newX = Math.max(0, Math.min(newX, canvasRect.width - draggedElement.offsetWidth));
+                newY = Math.max(0, Math.min(newY, canvasRect.height - draggedElement.offsetHeight));
+                
+                draggedElement.style.left = `${newX}px`;
+                draggedElement.style.top = `${newY}px`;
+                
+                // 接続線を更新
+                updateConnections();
+            }
+            
+            // マウスでのドラッグ終了
+            function stopDrag(e) {
+                if (draggedElement) {
+                    draggedElement.style.zIndex = draggedElement.dataset.type === 'image' ? '8' : '10';
+                    draggedElement.classList.remove('active');
+                    
+                    // クリックイベント（ドラッグなしの場合）
+                    if (!isDragging && e.target === draggedElement && currentTool === 'select') {
+                        // クリック時の処理は別のイベントリスナーで処理
+                    }
+                    
+                    draggedElement = null;
+                }
+                
+                document.removeEventListener('mousemove', drag);
+                document.removeEventListener('mouseup', stopDrag);
+            }
+            
+            // タッチでのドラッグ終了
+            function stopDragTouch() {
+                if (draggedElement) {
+                    draggedElement.style.zIndex = draggedElement.dataset.type === 'image' ? '8' : '10';
+                    draggedElement.classList.remove('active');
+                    draggedElement = null;
+                }
+                
+                document.removeEventListener('touchmove', dragTouch);
+                document.removeEventListener('touchend', stopDragTouch);
+            }
+            
+            // リサイズ開始
+            function startResize(e, element) {
+                e.stopPropagation();
+                e.preventDefault();
+                
+                if (currentTool !== 'select') return;
+                
+                isResizing = true;
+                resizingElement = element;
+                
+                // 現在のサイズを取得
+                const imgElement = resizingElement.querySelector('.uploaded-image');
+                originalWidth = imgElement.offsetWidth;
+                originalHeight = imgElement.offsetHeight;
+                aspectRatio = originalWidth / originalHeight;
+                
+                // マウス開始位置
+                startResizeX = e.clientX;
+                startResizeY = e.clientY;
+                
+                // リサイズ中のクラスを追加
+                resizingElement.classList.add('resizing');
+                
+                // イベントリスナーを追加
+                document.addEventListener('mousemove', resize);
+                document.addEventListener('mouseup', stopResize);
+            }
+            
+            // タッチでのリサイズ開始
+            function startResizeTouch(e, element) {
+                e.stopPropagation();
+                e.preventDefault();
+                
+                if (currentTool !== 'select') return;
+                
+                isResizing = true;
+                resizingElement = element;
+                
+                // 現在のサイズを取得
+                const imgElement = resizingElement.querySelector('.uploaded-image');
+                originalWidth = imgElement.offsetWidth;
+                originalHeight = imgElement.offsetHeight;
+                aspectRatio = originalWidth / originalHeight;
+                
+                // タッチ開始位置
+                const touch = e.touches[0];
+                startResizeX = touch.clientX;
+                startResizeY = touch.clientY;
+                
+                // リサイズ中のクラスを追加
+                resizingElement.classList.add('resizing');
+                
+                // イベントリスナーを追加
+                document.addEventListener('touchmove', resizeTouch, { passive: false });
+                document.addEventListener('touchend', stopResizeTouch);
+            }
+            
+            // リサイズ中
+            function resize(e) {
+                if (!isResizing || !resizingElement) return;
+                
+                // マウス移動量を計算
+                const deltaX = e.clientX - startResizeX;
+                const deltaY = e.clientY - startResizeY;
+                
+                // 縦横比を維持しながら新しいサイズを計算
+                let newWidth, newHeight;
+                
+                // 対角線方向の移動量を計算
+                const diagonalDelta = (deltaX + deltaY) / 2;
+                
+                // 縦横比を維持しながらサイズを変更
+                newWidth = Math.max(50, originalWidth + diagonalDelta * aspectRatio);
+                newHeight = newWidth / aspectRatio;
+                
+                // 画像サイズを更新
+                const imgElement = resizingElement.querySelector('.uploaded-image');
+                imgElement.style.width = `${newWidth}px`;
+                imgElement.style.height = `${newHeight}px`;
+                
+                // 接続線を更新
+                updateConnections();
+            }
+            
+            // タッチでのリサイズ中
+            function resizeTouch(e) {
+                if (!isResizing || !resizingElement) return;
+                
+                e.preventDefault();
+                
+                // タッチ移動量を計算
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - startResizeX;
+                const deltaY = touch.clientY - startResizeY;
+                
+                // 縦横比を維持しながら新しいサイズを計算
+                let newWidth, newHeight;
+                
+                // 対角線方向の移動量を計算
+                const diagonalDelta = (deltaX + deltaY) / 2;
+                
+                // 縦横比を維持しながらサイズを変更
+                newWidth = Math.max(50, originalWidth + diagonalDelta * aspectRatio);
+                newHeight = newWidth / aspectRatio;
+                
+                // 画像サイズを更新
+                const imgElement = resizingElement.querySelector('.uploaded-image');
+                imgElement.style.width = `${newWidth}px`;
+                imgElement.style.height = `${newHeight}px`;
+                
+                // 接続線を更新
+                updateConnections();
+            }
+            
+            // リサイズ終了
+            function stopResize() {
+                if (resizingElement) {
+                    resizingElement.classList.remove('resizing');
+                    resizingElement = null;
+                }
+                
+                isResizing = false;
+                document.removeEventListener('mousemove', resize);
+                document.removeEventListener('mouseup', stopResize);
+            }
+            
+            // タッチでのリサイズ終了
+            function stopResizeTouch() {
+                if (resizingElement) {
+                    resizingElement.classList.remove('resizing');
+                    resizingElement = null;
+                }
+                
+                isResizing = false;
+                document.removeEventListener('touchmove', resizeTouch);
+                document.removeEventListener('touchend', stopResizeTouch);
+            }
+            
+            // 選択した要素を削除
+            function deleteSelectedElements() {
+                if (selectedElements.length === 0 && !selectedDrawingRegion && !selectedConnection) {
+                    alert('削除するアイテムを選択してください');
+                    return;
+                }
+                
+                // 選択された接続線を削除
+                if (selectedConnection) {
+                    removeConnection(selectedConnection);
+                }
+                
+                // 選択された要素を削除
+                selectedElements.forEach(element => {
+                    deleteElement(element);
+                });
+                
+                // 選択された描画領域を削除
+                if (selectedDrawingRegion) {
+                    deleteSelectedDrawing();
+                }
+                
+                selectedElements = [];
+                updateBubbleColorUI();
+            }
+            
+            // 画像モーダルを表示
+            function showImageModal(dataUrl) {
+                // モーダル画像を設定
+                modalImage.src = dataUrl;
+                
+                // モーダルを表示
+                imageModal.style.display = 'flex';
+            }
+            
+            // 画像モーダルを閉じる
+            function closeImageModal() {
+                imageModal.style.display = 'none';
+                modalImage.src = '';
+            }
+            
+            // キャンバスを画像として保存
+            function exportCanvas(type) {
+                // ローディングオーバーレイを表示
+                loadingOverlay.style.display = 'flex';
+                
+                // 少し遅延させて処理を実行（UIの更新を確実にするため）
+                setTimeout(() => {
+                    try {
+                        // 削除ボタンを一時的に非表示
+                        const deleteButtons = document.querySelectorAll('.delete-btn');
+                        deleteButtons.forEach(btn => {
+                            btn.style.display = 'none';
+                        });
+                        
+                        // ドラッグハンドルを一時的に非表示
+                        const imageHandles = document.querySelectorAll('.image-handle');
+                        imageHandles.forEach(handle => {
+                            handle.style.display = 'none';
+                        });
+                        
+                        // リサイズハンドルを一時的に非表示
+                        const resizeHandles = document.querySelectorAll('.resize-handle');
+                        resizeHandles.forEach(handle => {
+                            handle.style.display = 'none';
+                        });
+                        
+                        // 選択状態を一時的に解除
+                        const selectedElems = document.querySelectorAll('.selected');
+                        selectedElems.forEach(el => {
+                            el.classList.remove('selected');
+                        });
+                        
+                        // 接続ガイドを一時的に非表示
+                        const originalGuideDisplay = connectionGuide.style.display;
+                        connectionGuide.style.display = 'none';
+                        
+                        // 描画選択オーバーレイを一時的に非表示
+                        const originalOverlayDisplay = drawingOverlay.style.display;
+                        drawingOverlay.style.display = 'none';
+                        
+                        // html2canvasオプションを設定
+                        const options = {
+                            backgroundColor: '#ffffff',
+                            scale: 2, // 高解像度で出力
+                            useCORS: true, // 外部画像を許可
+                            allowTaint: true, // 外部コンテンツを許可
+                            logging: false, // ログを無効化
+                        };
+                        
+                        html2canvas(canvas, options).then(function(canvas) {
+                            try {
+                                // 画像形式とファイル名を設定
+                                const mimeType = type === 'png' ? 'image/png' : 'image/jpeg';
+                                const quality = type === 'png' ? 1.0 : 0.9;
+                                
+                                // データURLを生成
+                                const dataUrl = canvas.toDataURL(mimeType, quality);
+                                
+                                if (type === 'png') {
+                                    // PNGの場合はすぐに保存ダイアログを表示
+                                    const link = document.createElement('a');
+                                    link.download = 'idea-memo.png';
+                                    link.href = dataUrl;
+                                    link.click();
+                                    showNotification('保存ウィンドウを表示しました。');
+                                } else {
+                                    // その他はモーダルで画像を表示
+                                    showImageModal(dataUrl);
+                                    showNotification('画像を生成しました。右クリック（長押し）して保存してください。');
+                                }
+                            } catch (err) {
+                                console.error('画像の生成中にエラーが発生しました:', err);
+                                showNotification('画像の生成中にエラーが発生しました。もう一度お試しください。', true);
+                            } finally {
+                                // 元に戻す
+                                deleteButtons.forEach(btn => {
+                                    btn.style.display = '';
+                                });
+                                
+                                imageHandles.forEach(handle => {
+                                    handle.style.display = '';
+                                });
+                                
+                                resizeHandles.forEach(handle => {
+                                    handle.style.display = '';
+                                });
+                                
+                                selectedElems.forEach(el => {
+                                    el.classList.add('selected');
+                                });
+                                
+                                connectionGuide.style.display = originalGuideDisplay;
+                                drawingOverlay.style.display = originalOverlayDisplay;
+                                
+                                // ローディングオーバーレイを非表示
+                                loadingOverlay.style.display = 'none';
+                            }
+                        }).catch(function(error) {
+                            console.error('画像の生成中にエラーが発生しました:', error);
+                            showNotification('画像の生成中にエラーが発生しました。もう一度お試しください。', true);
+                            
+                            // エラー時も元に戻す
+                            deleteButtons.forEach(btn => {
+                                btn.style.display = '';
+                            });
+                            
+                            imageHandles.forEach(handle => {
+                                handle.style.display = '';
+                            });
+                            
+                            resizeHandles.forEach(handle => {
+                                handle.style.display = '';
+                            });
+                            
+                            selectedElems.forEach(el => {
+                                el.classList.add('selected');
+                            });
+                            
+                            connectionGuide.style.display = originalGuideDisplay;
+                            drawingOverlay.style.display = originalOverlayDisplay;
+                            
+                            // ローディングオーバーレイを非表示
+                            loadingOverlay.style.display = 'none';
+                        });
+                    } catch (err) {
+                        console.error('エクスポート処理中にエラーが発生しました:', err);
+                        showNotification('エクスポート処理中にエラーが発生しました。もう一度お試しください。', true);
+                        loadingOverlay.style.display = 'none';
+                    }
+                }, 100);
+            }
+            
+            // フィールドをキャプチャしてクリップボードにコピー（Teams等に貼り付け可能）
+            function captureFieldToClipboard() {
+                if (!navigator.clipboard || !navigator.clipboard.write) {
+                    showNotification('お使いのブラウザではクリップボードへのコピーに対応していません。', true);
+                    return;
+                }
+                loadingOverlay.style.display = 'flex';
+                setTimeout(function() {
+                    const deleteButtons = document.querySelectorAll('.delete-btn');
+                    const imageHandles = document.querySelectorAll('.image-handle');
+                    const resizeHandles = document.querySelectorAll('.resize-handle');
+                    const selectedElems = document.querySelectorAll('.selected');
+                    const originalGuideDisplay = connectionGuide.style.display;
+                    const originalOverlayDisplay = drawingOverlay.style.display;
+                    deleteButtons.forEach(btn => { btn.style.display = 'none'; });
+                    imageHandles.forEach(handle => { handle.style.display = 'none'; });
+                    resizeHandles.forEach(handle => { handle.style.display = 'none'; });
+                    selectedElems.forEach(el => { el.classList.remove('selected'); });
+                    connectionGuide.style.display = 'none';
+                    drawingOverlay.style.display = 'none';
+                    
+                    const options = {
+                        backgroundColor: null,
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        logging: false
+                    };
+                    function restoreUI() {
+                        deleteButtons.forEach(btn => { btn.style.display = ''; });
+                        imageHandles.forEach(handle => { handle.style.display = ''; });
+                        resizeHandles.forEach(handle => { handle.style.display = ''; });
+                        selectedElems.forEach(el => { el.classList.add('selected'); });
+                        connectionGuide.style.display = originalGuideDisplay;
+                        drawingOverlay.style.display = originalOverlayDisplay;
+                        loadingOverlay.style.display = 'none';
+                    }
+                    html2canvas(canvas, options).then(function(capturedCanvas) {
+                        capturedCanvas.toBlob(function(blob) {
+                            if (!blob) {
+                                showNotification('画像の生成に失敗しました。', true);
+                                restoreUI();
+                                return;
+                            }
+                            pendingCaptureBlob = blob;
+                            restoreUI();
+                            if (copyConfirmBar) copyConfirmBar.style.display = 'flex';
+                        }, 'image/png');
+                    }).catch(function(err) {
+                        console.error(err);
+                        showNotification('キャプチャ中にエラーが発生しました。', true);
+                        restoreUI();
+                    });
+                }, 100);
+            }
+            
+            // 描画機能の実装（一から実装し直し）
+            
+            // 描画開始
+            function startDrawing(e) {
+                if (currentTool !== 'draw') return;
+                if (!drawingCtx || !drawingCanvas || !lineWidthInput || !lineColorInput) return;
+                
+                // キャンバスサイズを確認・設定
+                const rect = drawingCanvas.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                
+                if (drawingCanvas.width === 0 || drawingCanvas.height === 0) {
+                    resizeDrawingCanvas();
+                    if (drawingCanvas.width === 0 || drawingCanvas.height === 0) return;
+                }
+                
+                // 座標変換（画面座標 → キャンバス座標）
+                const scaleX = drawingCanvas.width / rect.width;
+                const scaleY = drawingCanvas.height / rect.height;
+                lastX = (e.clientX - rect.left) * scaleX;
+                lastY = (e.clientY - rect.top) * scaleY;
+                
+                // 描画開始フラグを立てる
+                isDrawing = true;
+                currentPath = [{ type: 'start', x: lastX, y: lastY }];
+                
+                // 描画スタイルを設定
+                drawingCtx.lineJoin = 'round';
+                drawingCtx.lineCap = 'round';
+                drawingCtx.lineWidth = parseFloat(lineWidthInput.value) || 3;
+                drawingCtx.strokeStyle = lineColorInput.value || '#000000';
+                
+                // マウス移動・マウスアップのイベントリスナーを追加
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            }
+            
+            // マウス移動時の描画
+            function onMouseMove(e) {
+                if (!isDrawing || !drawingCtx || !drawingCanvas) return;
+                
+                const rect = drawingCanvas.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                
+                // 座標変換
+                const scaleX = drawingCanvas.width / rect.width;
+                const scaleY = drawingCanvas.height / rect.height;
+                const x = (e.clientX - rect.left) * scaleX;
+                const y = (e.clientY - rect.top) * scaleY;
+                
+                // 線を描画
+                drawingCtx.beginPath();
+                drawingCtx.moveTo(lastX, lastY);
+                drawingCtx.lineTo(x, y);
+                drawingCtx.stroke();
+                
+                // パスに追加
+                currentPath.push({ type: 'line', x: x, y: y });
+                
+                // 現在位置を更新
+                lastX = x;
+                lastY = y;
+            }
+            
+            // マウスアップ時の描画終了
+            function onMouseUp() {
+                if (!isDrawing) return;
+                
+                isDrawing = false;
+                
+                // イベントリスナーを削除
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                
+                // 描画履歴に追加
+                if (currentPath.length > 1) {
+                    currentPath.push({
+                        type: 'end',
+                        lineWidth: lineWidthInput.value,
+                        strokeStyle: lineColorInput.value
+                    });
+                    drawingHistory.push(currentPath);
+                }
+                
+                currentPath = [];
+            }
+            
+            // 後方互換性のため、古い関数名も残す
+            function draw(e) { onMouseMove(e); }
+            function stopDrawing() { onMouseUp(); }
+            
+            // 描画キャンバス上で描画されている範囲のバウンディングボックスを取得
+            function getDrawingBounds() {
+                const w = drawingCanvas.width;
+                const h = drawingCanvas.height;
+                const imageData = drawingCtx.getImageData(0, 0, w, h);
+                const data = imageData.data;
+                let minX = w, minY = h, maxX = 0, maxY = 0;
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const i = (y * w + x) * 4;
+                        if (data[i + 3] > 0) {
+                            if (x < minX) minX = x;
+                            if (y < minY) minY = y;
+                            if (x > maxX) maxX = x;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+                if (minX > maxX || minY > maxY) return null;
+                const padding = 12;
+                return {
+                    x: Math.max(0, minX - padding),
+                    y: Math.max(0, minY - padding),
+                    width: Math.min(w, maxX - minX + 1 + padding * 2),
+                    height: Math.min(h, maxY - minY + 1 + padding * 2)
+                };
+            }
+            
+            // 描画キャンバスのクリック処理（選択モード時）：描画の上なら選択、それ以外は選択解除
+            function handleDrawingCanvasClick(e) {
+                if (currentTool !== 'select') return;
+                if (e.target.classList.contains('drawing-delete-btn')) return;
+                
+                const bounds = getDrawingBounds();
+                if (!bounds) {
+                    // 何もないところクリック → 吹き出し・画像・接続・描画の選択をすべて解除
+                    clearSelection();
+                    return;
+                }
+                const rect = drawingCanvas.getBoundingClientRect();
+                const scaleX = drawingCanvas.width / rect.width;
+                const scaleY = drawingCanvas.height / rect.height;
+                const px = (e.clientX - rect.left) * scaleX;
+                const py = (e.clientY - rect.top) * scaleY;
+                const clickInside = px >= bounds.x && px <= bounds.x + bounds.width &&
+                    py >= bounds.y && py <= bounds.y + bounds.height;
+                if (clickInside) {
+                    showDrawingOverlay(bounds.x, bounds.y, bounds.width, bounds.height);
+                    selectedElements.forEach(el => el.classList.remove('selected'));
+                    selectedElements = [];
+                    if (selectedConnection && selectedConnection.line) {
+                        selectedConnection.line.classList.remove('selected');
+                        selectedConnection = null;
+                    }
+                    updateBubbleColorUI();
+                } else {
+                    // 描画の外（何もないところ）クリック → 選択をすべて解除
+                    clearSelection();
+                }
+            }
+            
+            // 描画のドラッグ開始
+            function startDrawingDrag(e) {
+                if (!selectedDrawingRegion) return;
+                if (e.target.classList.contains('drawing-delete-btn')) return;
+                
+                isDraggingDrawing = true;
+                const rect = drawingCanvas.getBoundingClientRect();
+                const scaleX = drawingCanvas.width / rect.width;
+                const scaleY = drawingCanvas.height / rect.height;
+                drawingDragStartX = (e.clientX - rect.left) * scaleX;
+                drawingDragStartY = (e.clientY - rect.top) * scaleY;
+                drawingOffsetX = drawingDragStartX - selectedDrawingRegion.x;
+                drawingOffsetY = drawingDragStartY - selectedDrawingRegion.y;
+                
+                document.addEventListener('mousemove', onDrawingDrag);
+                document.addEventListener('mouseup', stopDrawingDrag);
+            }
+            
+            // 描画のドラッグ中
+            function onDrawingDrag(e) {
+                if (!isDraggingDrawing || !selectedDrawingRegion) return;
+                
+                const rect = drawingCanvas.getBoundingClientRect();
+                const scaleX = drawingCanvas.width / rect.width;
+                const scaleY = drawingCanvas.height / rect.height;
+                const currentX = (e.clientX - rect.left) * scaleX;
+                const currentY = (e.clientY - rect.top) * scaleY;
+                
+                let deltaX = currentX - drawingDragStartX;
+                let deltaY = currentY - drawingDragStartY;
+                
+                // 新しい位置を計算
+                let newX = selectedDrawingRegion.x + deltaX;
+                let newY = selectedDrawingRegion.y + deltaY;
+                
+                // キャンバス内に収める
+                const minX = 0;
+                const minY = 0;
+                const maxX = drawingCanvas.width - selectedDrawingRegion.width;
+                const maxY = drawingCanvas.height - selectedDrawingRegion.height;
+                
+                if (newX < minX) {
+                    deltaX = minX - selectedDrawingRegion.x;
+                    newX = minX;
+                } else if (newX > maxX) {
+                    deltaX = maxX - selectedDrawingRegion.x;
+                    newX = maxX;
+                }
+                
+                if (newY < minY) {
+                    deltaY = minY - selectedDrawingRegion.y;
+                    newY = minY;
+                } else if (newY > maxY) {
+                    deltaY = maxY - selectedDrawingRegion.y;
+                    newY = maxY;
+                }
+                
+                // 描画を移動
+                moveDrawing(deltaX, deltaY);
+                
+                // オーバーレイの位置を更新
+                showDrawingOverlay(newX, newY, selectedDrawingRegion.width, selectedDrawingRegion.height);
+                
+                drawingDragStartX = currentX;
+                drawingDragStartY = currentY;
+            }
+            
+            // 描画のドラッグ終了
+            function stopDrawingDrag() {
+                if (!isDraggingDrawing) return;
+                
+                isDraggingDrawing = false;
+                document.removeEventListener('mousemove', onDrawingDrag);
+                document.removeEventListener('mouseup', stopDrawingDrag);
+            }
+            
+            // 描画を移動する関数
+            function moveDrawing(deltaX, deltaY) {
+                if (!selectedDrawingRegion) return;
+                
+                const { x, y, width, height } = selectedDrawingRegion;
+                
+                // 選択範囲の画像データを取得
+                const imageData = drawingCtx.getImageData(x, y, width, height);
+                
+                // 元の位置を消去
+                drawingCtx.clearRect(x, y, width, height);
+                
+                // 新しい位置に描画
+                const newX = x + deltaX;
+                const newY = y + deltaY;
+                drawingCtx.putImageData(imageData, newX, newY);
+                
+                // 選択領域を更新
+                selectedDrawingRegion.x = newX;
+                selectedDrawingRegion.y = newY;
+            }
+            
+            // 画像をアップロードする関数
+            function handleImageUpload(e) {
+                const file = e.target.files[0];
+                if (!file || !file.type.match('image.*')) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        addImage(img, event.target.result);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+                
+                // ファイル選択をリセット
+                e.target.value = '';
+            }
+            
+            // 画像Blobをフィールドに追加する共通処理
+            function addImageFromBlob(blob) {
+                if (!blob || !blob.type.match(/^image\//)) return;
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = function() {
+                    addImage(img, url);
+                    showNotification('クリップボードから画像を貼り付けました。');
+                };
+                img.onerror = function() {
+                    URL.revokeObjectURL(url);
+                    showNotification('画像の読み込みに失敗しました。', true);
+                };
+                img.src = url;
+            }
+            
+            // クリップボードから画像を貼り付ける（ボタン・スクリーンショットなど）
+            function handlePasteFromClipboard() {
+                showNotification('ペーストを実行しています...');
+                if (navigator.clipboard && navigator.clipboard.read) {
+                    navigator.clipboard.read().then(function(items) {
+                        var imageType = null;
+                        var clipItem = null;
+                        for (var i = 0; i < items.length; i++) {
+                            var item = items[i];
+                            for (var t = 0; t < item.types.length; t++) {
+                                if (item.types[t].indexOf('image/') === 0) {
+                                    imageType = item.types[t];
+                                    clipItem = item;
+                                    break;
+                                }
+                            }
+                            if (imageType) break;
+                        }
+                        if (!clipItem || !imageType) {
+                            showNotification('クリップボードに画像がありません。スクリーンショットをコピーしてから押してください。', true);
+                            return;
+                        }
+                        clipItem.getType(imageType).then(function(blob) {
+                            addImageFromBlob(blob);
+                        }).catch(function() {
+                            showNotification('クリップボードへのアクセスが拒否されました。', true);
+                        });
+                    }).catch(function() {
+                        showNotification('クリップボードへのアクセスが拒否されました。Ctrl+V で貼り付けも試せます。', true);
+                    });
+                    return;
+                }
+                showNotification('お使いのブラウザではクリップボードからの貼り付けに対応していません。', true);
+            }
+            window.doPaste = handlePasteFromClipboard;
+            
+            // 画像を追加する関数
+            function addImage(img, src) {
+                const canvasRect = canvas.getBoundingClientRect();
+                
+                // 画像サイズを調整
+                let width = img.width;
+                let height = img.height;
+                const maxSize = 300;
+                
+                if (width > maxSize || height > maxSize) {
+                    if (width > height) {
+                        height = height * (maxSize / width);
+                        width = maxSize;
+                    } else {
+                        width = width * (maxSize / height);
+                        height = maxSize;
+                    }
+                }
+                
+                // 画像コンテナを作成
+                const imageContainer = document.createElement('div');
+                imageContainer.className = 'image-container';
+                imageContainer.style.left = `${(canvasRect.width - width) / 2}px`;
+                imageContainer.style.top = `${(canvasRect.height - height) / 2}px`;
+                imageContainer.dataset.type = 'image';
+                
+                // 画像要素を作成
+                const imgElement = document.createElement('img');
+                imgElement.className = 'uploaded-image';
+                imgElement.src = src;
+                imgElement.style.width = `${width}px`;
+                imgElement.style.height = `${height}px`;
+                imgElement.crossOrigin = 'anonymous'; // CORS対応
+                
+                // 削除ボタンを追加
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteElement(imageContainer);
+                });
+                
+                // ドラッグハンドルを追加
+                const dragHandle = document.createElement('div');
+                dragHandle.className = 'image-handle';
+                dragHandle.innerHTML = '<i class="fas fa-arrows-alt"></i>';
+                
+                // リサイズハンドルを追加
+                const resizeHandle = document.createElement('div');
+                resizeHandle.className = 'resize-handle';
+                resizeHandle.innerHTML = '<i class="fas fa-expand-arrows-alt"></i>';
+                
+                // リサイズハンドルのイベント
+                resizeHandle.addEventListener('mousedown', function(e) {
+                    startResize(e, imageContainer);
+                });
+                
+                resizeHandle.addEventListener('touchstart', function(e) {
+                    startResizeTouch(e, imageContainer);
+                }, { passive: false });
+                
+                imageContainer.appendChild(imgElement);
+                imageContainer.appendChild(deleteBtn);
+                imageContainer.appendChild(dragHandle);
+                imageContainer.appendChild(resizeHandle);
+                canvas.appendChild(imageContainer);
+                
+                // ドラッグ機能を追加
+                imageContainer.addEventListener('mousedown', startDrag);
+                imageContainer.addEventListener('touchstart', startDragTouch, { passive: false });
+                
+                // クリックで選択または接続
+                imageContainer.addEventListener('click', function(e) {
+                    if (currentTool === 'connect') {
+                        handleConnectionClick(imageContainer, e);
+                    } else if (currentTool === 'select' && !isDragging && !isResizing) {
+                        if (e.ctrlKey || e.metaKey) {
+                            toggleElementSelection(imageContainer, true);
+                        } else if (selectedElements.length === 1 && selectedElements[0] !== imageContainer && (selectedElements[0].dataset.type === 'bubble' || selectedElements[0].dataset.type === 'image')) {
+                            createConnection(selectedElements[0], imageContainer);
+                            selectedElements[0].classList.remove('selected');
+                            selectedElements = [imageContainer];
+                            imageContainer.classList.add('selected');
+                            updateBubbleColorUI();
+                        } else {
+                            toggleElementSelection(imageContainer, e.ctrlKey || e.metaKey);
+                        }
+                    }
+                });
+                
+                // 接続モード時のホバー効果
+                imageContainer.addEventListener('mouseenter', function() {
+                    if (currentTool === 'connect' && connectionStart && connectionStart !== imageContainer) {
+                        imageContainer.classList.add('connection-target');
+                    }
+                });
+                
+                imageContainer.addEventListener('mouseleave', function() {
+                    imageContainer.classList.remove('connection-target');
+                });
+                
+                // 画像リストに追加
+                images.push(imageContainer);
+            }
+            
+            // イベントリスナーを設定
+            addBtn.addEventListener('click', function() {
+                const text = textInput.value;
+                if (text.trim()) {
+                    const bubble = addBubble(text);
+                    if (bubble) {
+                        textInput.value = '';
+                        textInput.focus();
+                    }
+                } else {
+                    alert('テキストを入力してください');
+                    textInput.focus();
+                }
+            });
+            
+            textInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const text = textInput.value;
+                    if (text.trim()) {
+                        const bubble = addBubble(text);
+                        if (bubble) {
+                            textInput.value = '';
+                        }
+                    } else {
+                        alert('テキストを入力してください');
+                    }
+                }
+            });
+            
+            // 全削除：onclick で確実に反応するようグローバルに登録（addEventListener が届かない環境対策）
+            window.confirmClearAll = function() {
+                var msg = 'フィールド上のアイテム（吹き出し・画像・接続線・描画）を全て削除してよろしいですか？';
+                if (!confirm(msg)) return;
+                connections.forEach(conn => {
+                    if (conn.line && conn.line.parentNode === canvas) canvas.removeChild(conn.line);
+                });
+                bubbles.forEach(bubble => {
+                    if (bubble.parentNode === canvas) canvas.removeChild(bubble);
+                });
+                images.forEach(img => {
+                    if (img.parentNode === canvas) canvas.removeChild(img);
+                });
+                drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+                if (connectionPreview && connectionPreview.parentNode === canvas) {
+                    canvas.removeChild(connectionPreview);
+                    connectionPreview = null;
+                }
+                bubbles = [];
+                connections = [];
+                images = [];
+                drawingHistory = [];
+                selectedElements = [];
+                selectedConnection = null;
+                selectedDrawingRegion = null;
+                updateBubbleColorUI();
+                isConnecting = currentTool === 'connect';
+                connectionStart = null;
+                hideDrawingOverlay();
+                if (isConnecting) connectionGuide.textContent = '接続元のアイテムをクリックしてください';
+            };
+            
+            exportPngBtn.addEventListener('click', function() {
+                exportCanvas('png');
+            });
+            if (captureFieldBtn) captureFieldBtn.addEventListener('click', captureFieldToClipboard);
+            if (copyToClipboardBtn) {
+                copyToClipboardBtn.addEventListener('click', function() {
+                    if (!pendingCaptureBlob) return;
+                    if (!navigator.clipboard || !navigator.clipboard.write) {
+                        showNotification('お使いのブラウザではクリップボードに対応していません。', true);
+                        return;
+                    }
+                    navigator.clipboard.write([new ClipboardItem({ 'image/png': pendingCaptureBlob })]).then(function() {
+                        showNotification('クリップボードにコピーしました。Teamsなどに貼り付けできます。');
+                        pendingCaptureBlob = null;
+                        if (copyConfirmBar) copyConfirmBar.style.display = 'none';
+                    }).catch(function() {
+                        showNotification('クリップボードへのコピーが拒否されました。ブラウザの許可を確認してください。', true);
+                    });
+                });
+            }
+            if (copyConfirmClose) {
+                copyConfirmClose.addEventListener('click', function() {
+                    pendingCaptureBlob = null;
+                    if (copyConfirmBar) copyConfirmBar.style.display = 'none';
+                });
+            }
+            
+            // モーダル関連のイベントリスナー
+            closeModalBtn.addEventListener('click', closeImageModal);
+            
+            // モーダル外をクリックして閉じる
+            imageModal.addEventListener('click', function(e) {
+                if (e.target === imageModal) {
+                    closeImageModal();
+                }
+            });
+            
+            // ツール選択のイベントリスナー
+            if (!selectTool) {
+                console.error('selectTool が見つかりません');
+            } else {
+                selectTool.addEventListener('click', function() {
+                    setActiveTool('select');
+                });
+            }
+            
+            if (!drawTool) {
+                console.error('drawTool が見つかりません');
+                showNotification('描画ボタンが見つかりません', true);
+            } else {
+                drawTool.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log('描画ボタンがクリックされました');
+                    try {
+                        setActiveTool('draw');
+                        console.log('setActiveTool("draw") が呼ばれました');
+                    } catch (err) {
+                        console.error('setActiveTool エラー:', err);
+                        showNotification('描画モードの切り替えに失敗しました: ' + err.message, true);
+                    }
+                });
+            }
+            
+            // 画像アップロードのイベントリスナー
+            imageUpload.addEventListener('change', handleImageUpload);
+            if (pasteBtn) pasteBtn.addEventListener('click', function(e) { e.preventDefault(); handlePasteFromClipboard(); });
+            
+            // Ctrl+V / Cmd+V で貼り付け（キャプチャで入力欄より先に受け取る）
+            document.addEventListener('paste', function(e) {
+                try {
+                    var dt = e.clipboardData;
+                    if (!dt || !dt.items) return;
+                    var list = dt.items;
+                    for (var i = 0; i < list.length; i++) {
+                        var item = list[i];
+                        if (item.kind === 'file' && item.type.indexOf('image/') === 0) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var file = item.getAsFile ? item.getAsFile() : null;
+                            if (file) addImageFromBlob(file);
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.error('paste error', err);
+                }
+            }, true);
+            
+            // フィールド上で右クリック → コンテキストメニューで「画像を貼り付け」
+            canvas.addEventListener('contextmenu', function(e) {
+                if (!canvas.contains(e.target)) return;
+                e.preventDefault();
+                fieldContextMenu.style.left = e.clientX + 'px';
+                fieldContextMenu.style.top = e.clientY + 'px';
+                fieldContextMenu.classList.add('show');
+            });
+            if (contextMenuPaste) {
+                contextMenuPaste.addEventListener('click', function() {
+                    handlePasteFromClipboard();
+                    fieldContextMenu.classList.remove('show');
+                });
+            }
+            document.addEventListener('click', function() {
+                fieldContextMenu.classList.remove('show');
+            });
+            
+            // 描画モード時のマウスダウン処理
+            canvas.addEventListener('mousedown', function(e) {
+                if (currentTool !== 'draw') return;
+                
+                // ツールバーやコントロールパネルのクリックは無視
+                if (e.target.closest('.control-panel') || e.target.closest('.toolbar') || e.target.closest('.tool-btn')) {
+                    return;
+                }
+                
+                // 描画を開始
+                e.preventDefault();
+                e.stopPropagation();
+                startDrawing(e);
+            });
+            
+            // 描画キャンバスのイベントリスナー（選択モード時のみ）
+            if (drawingCanvas) {
+                drawingCanvas.addEventListener('mousedown', function(e) {
+                    if (currentTool === 'select') {
+                        handleDrawingCanvasClick(e);
+                    }
+                    // 描画モード時は document の mousedown で処理
+                });
+            }
+            
+            // 描画オーバーレイのドラッグイベントリスナー
+            if (drawingOverlay) {
+                drawingOverlay.addEventListener('mousedown', function(e) {
+                    if (currentTool === 'select' && selectedDrawingRegion) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        startDrawingDrag(e);
+                    }
+                });
+                
+                // 描画オーバーレイ上でマウスが来た時にカーソルを変更
+                drawingOverlay.addEventListener('mouseenter', function() {
+                    if (currentTool === 'select' && selectedDrawingRegion) {
+                        drawingOverlay.style.cursor = 'move';
+                    }
+                });
+            }
+            
+            // キャンバスのイベントリスナー（空白クリックで選択解除）
+            canvas.addEventListener('mousedown', function(e) {
+                if (e.target === canvas) {
+                    if (currentTool === 'select') {
+                        clearSelection();
+                    } else if (currentTool === 'connect' && connectionStart) {
+                        cancelConnection();
+                    }
+                }
+            });
+            
+            // 初期ツールを設定
+            setActiveTool('select');
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9caae868925500f4',t:'MTc3MDU1MTQxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
